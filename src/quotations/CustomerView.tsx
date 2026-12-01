@@ -22,6 +22,8 @@ export interface CustomerViewProps {
     grandTotal: number;
   };
   company: CompanySettings;
+  /** false when the quote/invoice is set to "No GST" — hides the GST row. */
+  showGst?: boolean;
   onClose: () => void;
   customerName?: string;
   quoteName?: string;
@@ -53,7 +55,7 @@ function discountLabel(d1: string, d2: string): string {
 }
 
 export function CustomerView({
-  lines, totals, company, onClose,
+  lines, totals, company, showGst = true, onClose,
   customerName = "", quoteName = "", documentTitle = "Quotation", invoiceNumber,
   autoShare = false, onShareHandled,
 }: CustomerViewProps) {
@@ -196,12 +198,14 @@ export function CustomerView({
               <span>Subtotal</span>
               <strong>{formatINR(totals.totalSale)}</strong>
             </div>
-            <div className="cv-total-row">
-              <span>GST</span>
-              <strong>{formatINR(totals.totalGst)}</strong>
-            </div>
+            {showGst && (
+              <div className="cv-total-row">
+                <span>GST</span>
+                <strong>{formatINR(totals.totalGst)}</strong>
+              </div>
+            )}
             <div className="cv-total-row cv-grand">
-              <span>Grand Total</span>
+              <span>{showGst ? "Grand Total" : "Total"}</span>
               <strong>{formatINR(totals.grandTotal)}</strong>
             </div>
           </div>

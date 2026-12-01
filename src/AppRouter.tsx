@@ -16,7 +16,7 @@ import { useCustomers } from "./shared/useCustomers";
 import { useQuotes } from "./shared/useQuotes";
 import { useInvoices } from "./shared/useInvoices";
 import { type ReadItem } from "./readImage";
-import { type UILine, type QuoteDoc } from "./types";
+import { type UILine, type QuoteDoc, gstEnabled } from "./types";
 
 // Real browser URLs for every section/screen — see docs/ROADMAP.md. No
 // router library: the app only needs 6 route shapes, so a path is parsed
@@ -174,7 +174,7 @@ export function AppRouter() {
   // same-session-only state, read once by InvoiceEditor's lazy initial
   // lines and otherwise ignored. See docs/billing.md.
   const [pendingConvert, setPendingConvert] = useState<
-    { customerId: string; lines: UILine[]; quoteId: string } | undefined
+    { customerId: string; lines: UILine[]; quoteId: string; gstEnabled: boolean } | undefined
   >();
 
   return (
@@ -228,7 +228,10 @@ export function AppRouter() {
           }
           onConvertToInvoice={(quote: QuoteDoc) => {
             setPendingNewInvoiceItems(undefined);
-            setPendingConvert({ customerId: activeCustomer.id, lines: quote.lines, quoteId: quote.id });
+            setPendingConvert({
+              customerId: activeCustomer.id, lines: quote.lines, quoteId: quote.id,
+              gstEnabled: gstEnabled(quote),
+            });
             navigate({ name: "billing-invoice-new", customerId: activeCustomer.id });
           }}
         />
@@ -287,6 +290,7 @@ export function AppRouter() {
           initialItems={pendingConvert?.customerId === activeCustomer.id ? undefined : pendingNewInvoiceItems}
           initialLines={pendingConvert?.customerId === activeCustomer.id ? pendingConvert.lines : undefined}
           fromQuoteId={pendingConvert?.customerId === activeCustomer.id ? pendingConvert.quoteId : undefined}
+          initialGstEnabled={pendingConvert?.customerId === activeCustomer.id ? pendingConvert.gstEnabled : undefined}
           onBack={() => navigate({ name: "billing-customer", customerId: activeCustomer.id })}
         />
       )}

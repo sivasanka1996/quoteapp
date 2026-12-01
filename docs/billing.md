@@ -28,11 +28,11 @@ later:
 
 | Billing file | What it is | Reused from |
 |---|---|---|
-| `src/billing/InvoiceEditor.tsx` | The invoice editor screen (top bar, items list, blanket discount, payment status, summary/profit cards, save) | Line-for-line structural copy of `src/quotations/QuoteEditor.tsx`, with `useQuotes`→`useInvoices`, `QuoteStatus`→`PaymentStatus`, `StatusPicker`→`PaymentStatusPicker`; both now build on the same shared pieces below |
+| `src/billing/InvoiceEditor.tsx` | The invoice editor screen (top bar, items list, one-box discount for all items, payment status, GST on/off, summary card, save) | Line-for-line structural copy of `src/quotations/QuoteEditor.tsx`, with `useQuotes`→`useInvoices`, `QuoteStatus`→`PaymentStatus`, `StatusPicker`→`PaymentStatusPicker`; both now build on the same shared pieces below |
 | `src/billing/BillingHomeScreen.tsx` | Customer list, rolled up by invoice count/total/unpaid | Structural copy of `src/quotations/HomeScreen.tsx`; reuses its `HomeScreen.css` classes (`home-*`) directly — see "Decisions made" |
 | `src/billing/BillingCustomerScreen.tsx` | One customer's invoice list, filterable by payment status, "+ New Invoice" | Structural copy of `src/quotations/CustomerScreen.tsx`; reuses its `CustomerScreen.css` classes (`cs-*`) directly |
 | `src/shared/LineItemsEditor.tsx` | `LineRow`, `LineEditorSheet`, `PriceSide`/`SidePatch`, `Row`, icons (Pencil/Trash/Plus/Camera/Mic) | **Extracted out of** `QuoteEditor.tsx` in Step 5 (this was "export PriceSide" living alongside the component before; now a standalone module both editors import). Still reuses `QuoteEditor.css`'s `qe-*` classes — unmoved, since `QuoteEditor.tsx` already bundles it globally |
-| `src/shared/lineHelpers.ts` | `blankLine`, `toLineInput`, `costPatchFrom`, `catalogMatchFor`, `discountLabel`, `applyBlanket`, `Blanket`/`BlanketSide` | **Extracted out of** `QuoteEditor.tsx` in Step 5, split into its own file (not `LineItemsEditor.tsx`) because these are plain functions, not components — `react-refresh/only-export-components` forces that split, same reason `priceMode.ts` exists |
+| `src/shared/lineHelpers.ts` | `blankLine`, `toLineInput`, `listPatchFrom`, `catalogMatchFor`, `discountLabel`, `applyBlanket`, plus the simplified-entry helpers (`discountPatch`/`finalPricePatch`/…) | **Extracted out of** `QuoteEditor.tsx` in Step 5, split into its own file (not `LineItemsEditor.tsx`) because these are plain functions, not components — `react-refresh/only-export-components` forces that split, same reason `priceMode.ts` exists |
 | `src/shared/useInvoices.ts` | `useInvoices(customerId)` CRUD + `useAllInvoices()` | New — mirrors `src/shared/useQuotes.ts` field-for-field |
 | `src/quotations/CustomerView.tsx` | `documentTitle` ("Invoice") + `invoiceNumber` props on the existing customer-facing document | Two props added to the existing component — nothing else about it changed |
 | `src/shared/StatusBadge.tsx` / `.css` | `PaymentStatusBadge`, `PaymentStatusPicker` | New functions added alongside the existing `StatusBadge`/`StatusPicker` — same file, same pattern, existing quote-status code untouched |
@@ -89,3 +89,10 @@ shell, wired to the shared pieces above).
   balance (e.g. "₹3,000 of ₹10,000 paid"). Add if Dad asks for it.
 - Whether an invoice should be lockable/read-only once marked `paid`, to
   stop accidental edits after the fact.
+
+## Simplified item entry (Dec 2026)
+The invoice editor shares `LineEditorSheet` with quotations, so it got the
+same simplification: list price + discount *or* final price, no cost side,
+no profit card, one-box blanket discount, and a per-invoice **Add GST / No
+GST** toggle (`gstEnabled` on the invoice, carried over from the quote on
+Convert to Invoice). Details in [quotations.md](quotations.md).

@@ -5,13 +5,14 @@ Built — this is the original app, live in production.
 
 ## What it does
 Lets Dad build a quote for a customer: add line items by hand, by photo
-(image reading), or by voice; price each line on either the cost or sell
-side as a vendor discount chain or a direct rate; see live totals (cost,
-sale, GST, profit) as he edits; mark the quote's status (draft / sent /
+(image reading), or by voice; price each line with just a **list price**
+plus **either a discount % or a final price** (he types one, the other
+fills in); choose **Add GST / No GST** for the whole quote; see live totals
+(subtotal, GST, grand total) as he edits; mark the quote's status (draft / sent /
 accepted / declined); and switch to a customer-facing view that hides
 cost/profit, for printing or sharing as a PDF over WhatsApp. Line items can
-also be matched against the Pricing catalog to pull in cost automatically
-(Step 4) — see "Decisions made" below. An accepted quote can be converted
+also be matched against the Pricing catalog to pull in the list price
+automatically (Step 4) — see "Decisions made" below. An accepted quote can be converted
 into a Billing invoice with one tap (Step 6) — see
 [billing.md](billing.md).
 
@@ -44,8 +45,10 @@ into a Billing invoice with one tap (Step 6) — see
   classes (unmoved — that CSS is already bundled globally since
   `QuoteEditor.tsx` is unconditionally imported by `AppRouter.tsx`).
 - `src/shared/lineHelpers.ts` *(new in Step 5)* — `blankLine`, `toLineInput`,
-  `costPatchFrom`, `catalogMatchFor`, `discountLabel`, `applyBlanket`,
-  `Blanket`/`BlanketSide` — the pure (non-component) helpers that used to
+  `catalogMatchFor`, `discountLabel`, `applyBlanket`, and (since the
+  simplified item entry) `listPatchFrom`, `discountFieldValue`,
+  `finalPriceFieldValue`, `discountPatch`, `finalPricePatch`,
+  `finalPriceOf` — the pure (non-component) helpers that used to
   live inside `QuoteEditor.tsx`. Split into a separate file from
   `LineItemsEditor.tsx` because `react-refresh/only-export-components`
   forbids exporting plain functions alongside components from the same
@@ -84,6 +87,36 @@ the same change — it was already reusing that component pre-Step-5, just
 from the old location.
 
 ## Decisions made
+- **Simplified item entry (Dec 2026, Siva's ask: "too complex to add an
+  item").** The line editor sheet now shows only: item name, qty, **List
+  price**, **Discount %**, **Final price** (per unit), and GST % when GST is
+  on. Dad types a discount *or* a final price and the other is derived and
+  shown greyed/italic. No cost side, no Discount/Rate mode switch, no second
+  "extra discount" box. Under the hood it is the **same `UILine` sell
+  fields** — typing a discount sets `sellMode: "discount"` +
+  `sellDisc1` (and clears `sellDisc2`); typing a final price sets
+  `sellMode: "direct"` + `sellRate`. That is why old saved quotes open and
+  calculate unchanged: a line with an old two-step sell discount
+  (`sellDisc2` set) just shows its effective discount (e.g. 10%+10% → 19).
+  New lines default to `sellMode: "discount"`, so a list price alone sells
+  at list.
+- **Cost and profit are no longer shown** in the quote (or invoice) editor:
+  the item rows' profit figure, the "Total cost" summary row, and the Profit
+  card are gone. Cost fields still exist on `UILine` and old lines keep
+  their saved cost values; nothing new writes them. Catalog matching
+  (typing, image, voice) now copies the catalog item's list price into
+  `sellList` instead of copying cost fields (`costPatchFrom` was removed,
+  `listPatchFrom` replaces it). The Pricing catalog itself still stores cost.
+- **Blanket discount is now one "Discount for all items" box, sell side
+  only** (was Cost/Sell/Both + two discount boxes). Lines with no list price
+  are skipped rather than zeroed out.
+- **GST on/off is per quote, not per line** — a "GST: Add GST / No GST"
+  card in the editor's side panel, saved as `gstEnabled` on the quote
+  (missing = on, so old quotes still add GST). Off → every line's GST
+  counts as 0 (`toLineInput(l, gstOn)`), the per-line GST % box hides, and
+  the customer document drops its GST row and says "Total" instead of
+  "Grand Total". Each line's `gstPct` is kept, so switching back on
+  restores it. Convert to Invoice carries the choice over.
 - Discounts compound (`list × (1−d1) × (1−d2)`), never add — see
   [BUSINESS.md](../docs/BUSINESS.md).
 - Profit is pre-GST; GST is pass-through and never enters it.
@@ -96,8 +129,9 @@ from the old location.
   name field shows up to 5 matching catalog items as Dad types (name
   contains, case-insensitive). Picking one fills the line's cost fields
   (`costMode/costList/costDisc1/costDisc2/costRate`) straight from the
-  catalog entry — same shape, direct copy. Sell side stays manual, as
-  always; the catalog has no sell fields (see [pricing.md](pricing.md)).
+  catalog entry — same shape, direct copy. *(Superseded Dec 2026: picking
+  now fills the line's List price from the catalog — see "Simplified item
+  entry" above.)*
 - **Catalog auto-fill for image items is Gemini-matched, not exact-text:**
   the full catalog (id+name) is sent to the image-reading worker alongside
   the photo, and Gemini returns a `catalogId` per scanned line when it finds
@@ -110,7 +144,8 @@ from the old location.
 - **Catalog auto-fill for voice items stays exact-name-only** — voice
   parsing doesn't go through Gemini, so there's no semantic match available
   there; `exactMatch()` is used directly, same as before.
-- Both paths reuse `PriceSide`'s cost fields verbatim; there's no separate
+- *(Superseded Dec 2026 — catalog matches now fill List price, not cost.)*
+  Both paths reuse `PriceSide`'s cost fields verbatim; there's no separate
   "catalog price" concept — once picked, it's just the line's cost, editable
   afterward like anything typed by hand.
 - **Convert to Invoice (Step 6):** only shown on quotes whose status is
@@ -119,6 +154,9 @@ from the old location.
   itself untouched — not a move, a copy. See [billing.md](billing.md).
 
 ## Open questions / not yet decided
+- With cost no longer entered, the app can't show profit per quote. If Dad
+  wants profit back, it could come from the Pricing catalog's cost for
+  matched items rather than a second set of boxes on every line.
 - Brand-name normalization (typos creating near-duplicate catalog rows)
   affects matching here too — same open question as in
   [pricing.md](pricing.md).

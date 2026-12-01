@@ -46,7 +46,14 @@ sell as a round direct rate he's decided to charge.
 
 Pass-through only, never profit. Default 18%, editable per line (some
 materials carry different GST rates). Computed on the sale total, added on
-top for the customer-facing grand total.
+top for the customer-facing grand total. A whole quote or invoice can be
+set to **No GST** (Dec 2026) — then no line adds GST and the customer
+document shows just a Total.
+
+Note: since Dec 2026 the quote editor no longer asks for cost, so it no
+longer shows profit — see [quotations.md](quotations.md). The profit model
+above still describes the business; the app just doesn't compute it per
+quote today.
 
 ## Rounding (tunable — not yet fully confirmed)
 

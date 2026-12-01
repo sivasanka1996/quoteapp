@@ -3,11 +3,14 @@ import { type LineResult } from "../calc/engine";
 import { formatINR } from "../format";
 import { type UILine, type ItemDoc } from "../types";
 import { findMatches } from "./matchCatalog";
-import { discountLabel, costPatchFrom } from "./lineHelpers";
+import {
+  discountLabel, listPatchFrom, discountFieldValue, finalPriceFieldValue,
+  discountPatch, finalPricePatch,
+} from "./lineHelpers";
 
 // Line-items editing components — shared by Quotations' QuoteEditor and
 // Billing's InvoiceEditor. Both work on the same UILine[] shape with the
-// same calc engine, cost/sell UI, and catalog matching; this file is that
+// same calc engine, price entry UI, and catalog matching; this file is that
 // one screen used twice, not a hypothetical abstraction. The pure
 // (non-component) helpers these build on live in lineHelpers.ts instead of
 // here, split out for react-refresh/only-export-components — see
@@ -30,7 +33,7 @@ export function LineRow({
 }) {
   const qty = parseInt(l.qty) || 0;
   const disc = l.sellMode === "discount" ? discountLabel(l.sellDisc1, l.sellDisc2) : "";
-  const noRate = l.sellMode === "direct" && l.sellRate.trim() === "";
+  const noRate = r.resolvedSell <= 0;
   const unnamed = l.name.trim() === "";
 
   return (
@@ -54,11 +57,7 @@ export function LineRow({
             {qty} × {formatINR(r.resolvedSell, 2)}
           </span>
           {disc && <span className="qe-chip">{disc}</span>}
-          {noRate && <span className="qe-chip qe-chip-warn">no rate</span>}
-          <span className={"qe-row-profit " + (r.lineProfit >= 0 ? "is-profit" : "is-loss")}>
-            {r.lineProfit >= 0 ? "+" : ""}
-            {formatINR(r.lineProfit)}
-          </span>
+          {noRate && <span className="qe-chip qe-chip-warn">no price</span>}
         </span>
       </button>
 
@@ -90,9 +89,11 @@ export function LineRow({
 // ---- Line editor bottom sheet ----
 
 export function LineEditorSheet({
-  line: l, index, result: r, catalogItems, onChange, onDelete, onClose,
+  line: l, index, result: r, catalogItems, gstOn, onChange, onDelete, onClose,
 }: {
   line: UILine; index: number; result: LineResult; catalogItems: ItemDoc[];
+  /** The quote/invoice-level "Add GST" toggle — hides the GST % box when off. */
+  gstOn: boolean;
   onChange: (patch: Partial<UILine>) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -102,9 +103,12 @@ export function LineEditorSheet({
   const suggestions = useMemo(() => findMatches(catalogItems, l.name), [catalogItems, l.name]);
 
   function pickCatalogItem(item: ItemDoc) {
-    onChange({ name: item.name, ...costPatchFrom(item) });
+    onChange({ name: item.name, ...listPatchFrom(item) });
     setShowSuggestions(false);
   }
+
+  // Which of the two boxes Dad typed in — the other one is the derived one
+  const typedFinal = l.sellMode === "direct";
 
   return (
     <div
@@ -154,48 +158,64 @@ export function LineEditorSheet({
             />
           </label>
 
-          <PriceSide
-            kind="cost"
-            label="Cost — what you pay"
-            mode={l.costMode} list={l.costList} disc1={l.costDisc1} disc2={l.costDisc2} rate={l.costRate}
-            resolved={r.resolvedCost} total={r.lineCostTotal}
-            onChange={(p) => onChange({
-              costMode: p.mode ?? l.costMode, costList: p.list ?? l.costList,
-              costDisc1: p.disc1 ?? l.costDisc1, costDisc2: p.disc2 ?? l.costDisc2, costRate: p.rate ?? l.costRate,
-              ...(p.list !== undefined ? { sellList: p.list } : {}),
-            })}
-          />
-
-          <PriceSide
-            kind="sell"
-            label="Sell — what the customer pays"
-            mode={l.sellMode} list={l.sellList} disc1={l.sellDisc1} disc2={l.sellDisc2} rate={l.sellRate}
-            resolved={r.resolvedSell} total={r.lineSaleTotal}
-            onChange={(p) => onChange({
-              sellMode: p.mode ?? l.sellMode, sellList: p.list ?? l.sellList,
-              sellDisc1: p.disc1 ?? l.sellDisc1, sellDisc2: p.disc2 ?? l.sellDisc2, sellRate: p.rate ?? l.sellRate,
-              ...(p.list !== undefined ? { costList: p.list } : {}),
-            })}
-          />
-
-          <div className="qe-sheet-foot-stats">
-            <label className="qe-field qe-field-third">
-              <span>GST %</span>
+          <div className="qe-price">
+            <label className="qe-field">
+              <span>List price</span>
               <input
                 className="qe-input num"
-                value={l.gstPct}
-                inputMode="numeric"
-                onChange={(e) => onChange({ gstPct: e.target.value })}
+                value={l.sellList}
+                placeholder="0"
+                inputMode="decimal"
+                onChange={(e) => onChange({ sellList: e.target.value })}
               />
             </label>
+            <label className={"qe-field" + (typedFinal ? " is-derived" : "")}>
+              <span>Discount %</span>
+              <input
+                className="qe-input num"
+                value={discountFieldValue(l)}
+                placeholder="e.g. 20"
+                inputMode="decimal"
+                onChange={(e) => onChange(discountPatch(e.target.value))}
+              />
+            </label>
+            <label className={"qe-field" + (typedFinal ? "" : " is-derived")}>
+              <span>Final price</span>
+              <input
+                className="qe-input num"
+                value={finalPriceFieldValue(l)}
+                placeholder="per unit"
+                inputMode="decimal"
+                onChange={(e) => onChange(finalPricePatch(e.target.value))}
+              />
+            </label>
+          </div>
+          <p className="qe-price-hint">
+            Enter a discount <em>or</em> a final price — the other fills in.
+          </p>
+
+          <div className="qe-sheet-foot-stats">
+            {gstOn && (
+              <label className="qe-field qe-field-third">
+                <span>GST %</span>
+                <input
+                  className="qe-input num"
+                  value={l.gstPct}
+                  inputMode="numeric"
+                  onChange={(e) => onChange({ gstPct: e.target.value })}
+                />
+              </label>
+            )}
             <div className="qe-stat">
-              <span>GST</span>
-              <strong className="tnum">{formatINR(r.gstAmount)}</strong>
+              <span>Amount</span>
+              <strong className="tnum">{formatINR(r.lineSaleTotal)}</strong>
             </div>
-            <div className={"qe-stat " + (r.lineProfit >= 0 ? "is-profit" : "is-loss")}>
-              <span>Profit</span>
-              <strong className="tnum">{formatINR(r.lineProfit)}</strong>
-            </div>
+            {gstOn && (
+              <div className="qe-stat">
+                <span>GST</span>
+                <strong className="tnum">{formatINR(r.gstAmount)}</strong>
+              </div>
+            )}
             <div className="qe-stat">
               <span>Line total</span>
               <strong className="tnum">{formatINR(r.lineCustomerTotal)}</strong>
@@ -220,6 +240,21 @@ export function LineEditorSheet({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ---- GST on/off toggle (quote / invoice level) ----
+
+export function GstToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="qe-seg" role="group" aria-label="GST">
+      <button className={on ? "is-active" : ""} aria-pressed={on} onClick={() => onChange(true)}>
+        Add GST
+      </button>
+      <button className={!on ? "is-active" : ""} aria-pressed={!on} onClick={() => onChange(false)}>
+        No GST
+      </button>
     </div>
   );
 }

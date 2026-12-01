@@ -36,9 +36,17 @@ status?: "draft" | "sent" | "accepted" | "declined"
                                // optional — quotes saved before this field
                                // existed read as undefined; use quoteStatus(q)
                                // from types.ts, which falls back to "draft"
+gstEnabled?: boolean          // "Add GST / No GST" toggle — optional, quotes
+                               // saved before it read as undefined; use
+                               // gstEnabled(q) from types.ts (falls back to true)
 createdAt: number             // Date.now(), not serverTimestamp()
 updatedAt: number
 ```
+Since the simplified item entry (Dec 2026) the editor only writes a line's
+sell fields + `gstPct`; the cost fields (`costMode/costList/...`) stay in the
+`UILine` shape and on old lines but nothing new fills them — see
+[quotations.md](quotations.md).
+
 Read/written by `src/shared/useQuotes.ts` (`useQuotes(customerId)` +
 `useAllQuotes()` for the home/dashboard stat tiles).
 
@@ -85,6 +93,8 @@ quoteId?: string               // set when converted from an accepted quote;
 lines: UILine[]                // identical shape to quotes.lines
 totalSale: number              // denormalized, for list display
 paymentStatus: "unpaid" | "partial" | "paid"
+gstEnabled?: boolean          // same as quotes.gstEnabled — missing = on;
+                               // copied from the quote on Convert to Invoice
 createdAt: number              // Date.now(), not serverTimestamp()
 updatedAt: number
 ```
