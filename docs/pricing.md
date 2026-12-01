@@ -7,9 +7,11 @@ Built — Step 3 in [ROADMAP.md](ROADMAP.md).
 A persistent catalog of items with their **vendor cost only** — Dad's prices
 change often (new vendor price lists, multiple brands per item), so the
 catalog exists to avoid re-typing cost discount chains, not to duplicate
-sell-side pricing. Sell price to the customer is still decided per-quote,
-using the existing discount tool in `QuoteEditor.tsx` — the catalog has no
-sell fields at all. Items can be added by hand or in bulk by photographing a
+sell-side pricing. Sell price to the customer is decided per-quote in the
+item form (list price + discount or final price) — the catalog has no sell
+fields at all. Since Dec 2026, picking a catalog item in a quote copies its
+**list price** onto the line (not its cost — quotes no longer take cost;
+see [quotations.md](quotations.md)). Items can be added by hand or in bulk by photographing a
 vendor price list — reuses the existing image-reading pipeline
 (`src/readImage.ts` + `ImageReaderPanel`), pointed at the catalog instead of
 a quote's line items. That pipeline is catalog-aware: Gemini is given the
@@ -35,8 +37,9 @@ solving a problem Dad doesn't have.
 - `src/shared/priceMode.ts` — `toPriceMode()`/`buildDiscountExpr()`, pulled
   out of `QuoteEditor.tsx` so both it and `PricingScreen.tsx` can resolve a
   cost from the same string fields without duplicating the logic
-- `src/quotations/QuoteEditor.tsx`'s exported `PriceSide` component — reused
-  as-is for the cost input in the catalog's edit sheet
+- `src/shared/LineItemsEditor.tsx`'s exported `PriceSide` component — reused
+  as-is for the cost input in the catalog's edit sheet. Since Dec 2026 the
+  Pricing sheet is its only user (the quote item form no longer uses it).
 - `src/shared/ImageReader.tsx` — `ImageReaderPanel` takes an optional
   `catalog` prop (id+name hints); when given, it's forwarded to the worker
   so Gemini can match against it
@@ -48,6 +51,10 @@ solving a problem Dad doesn't have.
 
 ## Decisions made
 - Cost only, no sell fields — sell/discount stays entirely in the quote tool.
+- **Dec 2026:** quotes stopped taking cost, so the catalog → quote hand-off
+  is now the list price only (`listPatchFrom()` in `src/shared/lineHelpers.ts`,
+  which replaced `costPatchFrom()`). The catalog still stores the full cost
+  chain for Dad's reference.
 - Brand is a free-text field per item, not a shared/managed brand list —
   simplest thing that works; revisit if brand names start drifting
   (typos creating near-duplicate rows).

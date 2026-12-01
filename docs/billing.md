@@ -6,7 +6,7 @@ Built — Step 6 in [ROADMAP.md](ROADMAP.md).
 ## What it does
 Invoices, either created standalone (a walk-in sale with no prior quote) or
 converted from an accepted quote. An invoice is structurally the same thing
-as a quote — same line items, same cost/sell/discount/GST math, same
+as a quote — same line items, same list-price/discount/GST math, same
 Pricing-catalog autocomplete, same customer-facing printable/shareable
 document — with two differences: it tracks **payment status**
 (unpaid/partial/paid) instead of quote status, and it carries an

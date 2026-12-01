@@ -28,8 +28,10 @@ Billing — one customer directory for the whole business.
 customerId: string
 customerName: string          // denormalized from customers/{id}.name
 name: string                  // quote label, user-entered
-lines: UILine[]                // see src/types.ts — qty/cost/sell/discount/GST
-                               // per line, all fields as strings
+lines: UILine[]                // see src/types.ts — qty/list/discount/final
+                               // price/GST per line, all fields as strings
+                               // (cost fields still in the shape, unused
+                               // since Dec 2026 — see note below)
 totalSale: number             // denormalized, for list display without
                                // recomputing from lines
 status?: "draft" | "sent" | "accepted" | "declined"
