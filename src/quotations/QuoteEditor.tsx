@@ -1,22 +1,21 @@
 import { useMemo, useState } from "react";
 import { calcQuote } from "../calc/engine";
-import { formatINR, formatPct } from "../format";
+import { formatINR } from "../format";
 import { CustomerView, type CustomerLine } from "./CustomerView";
 import { useCompanySettings } from "../shared/useCompanySettings";
 import { useQuotes } from "../shared/useQuotes";
 import { StatusPicker } from "../shared/StatusBadge";
-import { type UILine, type Customer, type QuoteDoc, type QuoteStatus } from "../types";
+import { type UILine, type Customer, type QuoteDoc, type QuoteStatus, gstEnabled } from "../types";
 import { ImageReaderPanel } from "../shared/ImageReader";
 import { type ReadItem } from "../readImage";
 import { VoiceReaderPanel, type VoiceItem } from "../shared/VoiceReader";
 import { usePricing } from "../pricing/usePricing";
 import { exactMatch } from "../shared/matchCatalog";
 import {
-  blankLine, toLineInput, costPatchFrom, catalogMatchFor, applyBlanket,
-  type Blanket, type BlanketSide,
+  blankLine, toLineInput, listPatchFrom, catalogMatchFor, applyBlanket,
 } from "../shared/lineHelpers";
 import {
-  LineRow, LineEditorSheet, Row,
+  LineRow, LineEditorSheet, Row, GstToggle,
   PlusIcon, CameraIcon, MicIcon,
 } from "../shared/LineItemsEditor";
 import "./QuoteEditor.css";
@@ -49,11 +48,12 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
 
   const [lines, setLines] = useState<UILine[]>(initLines);
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [blanket, setBlanket] = useState<Blanket>({ side: "cost", disc1: "", disc2: "" });
+  const [blanketDisc, setBlanketDisc] = useState("");
   const [mode, setMode] = useState<ViewMode>("business");
   const [pendingShare, setPendingShare] = useState(false);
   const [quoteName, setQuoteName] = useState(existingQuote?.name ?? "");
   const [status, setStatus] = useState<QuoteStatus>(existingQuote?.status ?? "draft");
+  const [gstOn, setGstOn] = useState<boolean>(gstEnabled(existingQuote));
   const [quoteId, setQuoteId] = useState<string | undefined>(existingQuote?.id);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -71,9 +71,9 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
   );
 
   const { results, totals } = useMemo(() => {
-    const { lines: results, totals } = calcQuote(lines.map(toLineInput));
+    const { lines: results, totals } = calcQuote(lines.map((l) => toLineInput(l, gstOn)));
     return { results, totals };
-  }, [lines]);
+  }, [lines, gstOn]);
 
   function updateLine(id: number, patch: Partial<UILine>) {
     setLines((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -103,11 +103,11 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
     setSelected(selected.size === lines.length ? new Set() : new Set(lines.map((l) => l.id)));
   }
   function applyBlanketToAll() {
-    setLines((prev) => prev.map((l) => ({ ...l, ...applyBlanket(l, blanket) })));
+    setLines((prev) => prev.map((l) => ({ ...l, ...applyBlanket(l, blanketDisc) })));
     setSavedAt(null);
   }
   function applyBlanketToSelected() {
-    setLines((prev) => prev.map((l) => (selected.has(l.id) ? { ...l, ...applyBlanket(l, blanket) } : l)));
+    setLines((prev) => prev.map((l) => (selected.has(l.id) ? { ...l, ...applyBlanket(l, blanketDisc) } : l)));
     setSavedAt(null);
   }
 
@@ -119,7 +119,7 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
       qty: String(voiceItem.qty || 1),
       sellMode: "direct" as const,
       sellRate: voiceItem.rate != null ? String(voiceItem.rate) : "",
-      ...(match ? costPatchFrom(match) : {}),
+      ...(match ? listPatchFrom(match) : {}),
     }]);
     setSavedAt(null);
   }
@@ -133,7 +133,7 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
         qty: String(it.qty || 1),
         sellMode: "direct" as const,
         sellRate: it.rate != null ? String(it.rate) : "",
-        ...(match ? costPatchFrom(match) : {}),
+        ...(match ? listPatchFrom(match) : {}),
       };
     });
     setLines((prev) => [...prev, ...newLines]);
@@ -148,11 +148,17 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
       lines,
       totals.totalSale,
       status,
+      gstOn,
       quoteId
     );
     setQuoteId(id);
     setSaving(false);
     setSavedAt(Date.now());
+  }
+
+  function handleGstChange(on: boolean) {
+    setGstOn(on);
+    setSavedAt(null);
   }
 
   function handleStatusChange(s: QuoteStatus) {
@@ -179,6 +185,7 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
       <CustomerView
         lines={customerLines}
         totals={totals}
+        showGst={gstOn}
         company={company}
         customerName={customer.name}
         quoteName={quoteName || "Quotation"}
@@ -288,34 +295,14 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
 
         <aside className="qe-aside">
           <section className="qe-card">
-            <h3>Blanket Discount</h3>
-            <div className="qe-seg" role="group" aria-label="Apply discount to">
-              {(["cost", "sell", "both"] as BlanketSide[]).map((s) => (
-                <button
-                  key={s}
-                  className={blanket.side === s ? "is-active" : ""}
-                  aria-pressed={blanket.side === s}
-                  onClick={() => setBlanket((b) => ({ ...b, side: s }))}
-                >
-                  {s === "cost" ? "Cost" : s === "sell" ? "Sell" : "Both"}
-                </button>
-              ))}
-            </div>
+            <h3>Discount for all items</h3>
             <input
               className="qe-input num"
-              value={blanket.disc1}
-              placeholder="Discount % — e.g. 64.7"
+              value={blanketDisc}
+              placeholder="Discount % — e.g. 20"
               inputMode="decimal"
               aria-label="Discount percent"
-              onChange={(e) => setBlanket((b) => ({ ...b, disc1: e.target.value }))}
-            />
-            <input
-              className="qe-input num"
-              value={blanket.disc2}
-              placeholder="Extra discount % — e.g. 2"
-              inputMode="decimal"
-              aria-label="Extra discount percent"
-              onChange={(e) => setBlanket((b) => ({ ...b, disc2: e.target.value }))}
+              onChange={(e) => setBlanketDisc(e.target.value)}
             />
             <button
               className="qe-btn-primary"
@@ -331,7 +318,7 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
             >
               Apply to selected{selected.size > 0 ? ` (${selected.size})` : ""}
             </button>
-            <p className="qe-note">Discounts compound: list × (1−d1) × (1−d2)</p>
+            <p className="qe-note">Taken off each item's list price. Items without a list price are skipped.</p>
           </section>
 
           <section className="qe-card">
@@ -340,24 +327,19 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
           </section>
 
           <section className="qe-card">
+            <h3>GST</h3>
+            <GstToggle on={gstOn} onChange={handleGstChange} />
+          </section>
+
+          <section className="qe-card">
             <h3>Summary</h3>
             <dl className="qe-summary">
-              <Row label="Total cost" value={formatINR(totals.totalCost)} tone="cost" />
-              <Row label="Subtotal (sale)" value={formatINR(totals.totalSale)} tone="sell" />
-              <Row label="GST" value={formatINR(totals.totalGst)} tone="gst" />
+              <Row label="Subtotal" value={formatINR(totals.totalSale)} tone="sell" />
+              {gstOn && <Row label="GST" value={formatINR(totals.totalGst)} tone="gst" />}
               <Row label="Grand total" value={formatINR(totals.grandTotal)} strong />
             </dl>
           </section>
 
-          <section className={"qe-card qe-profit" + (totals.grossProfit < 0 ? " is-loss" : "")}>
-            <h3>Profit</h3>
-            <div className="qe-profit-value tnum">{formatINR(totals.grossProfit)}</div>
-            <div className="qe-profit-meta">
-              <span>On cost {formatPct(totals.profitOnCostPct)}</span>
-              <span>On sales {formatPct(totals.profitOnSalesPct)}</span>
-            </div>
-            <p className="qe-note">Pre-GST. GST is passed through and never counted as profit.</p>
-          </section>
 
           <button
             className="qe-btn-primary qe-btn-big"
@@ -393,6 +375,7 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
           index={editingIndex + 1}
           result={results[editingIndex]}
           catalogItems={catalogItems}
+          gstOn={gstOn}
           onChange={(patch) => updateLine(editing.id, patch)}
           onDelete={() => { deleteLine(editing.id); setEditingId(null); }}
           onClose={() => setEditingId(null)}

@@ -88,7 +88,11 @@ or px spacing. Money uses `.tnum` for tabular numerals. Touch targets are
 
 ## Key decisions (locked)
 
-- GST default 18%, editable per line, pass-through only — never profit
+- GST default 18%, editable per line, pass-through only — never profit;
+  each quote/invoice can switch GST off entirely (`gstEnabled`)
+- Quote/invoice item entry is sell-side only: list price + discount *or*
+  final price (one derives the other). No cost entry, so no profit shown
+  in the editor — see [docs/quotations.md](docs/quotations.md)
 - Discounts compound (never additive) — see [docs/BUSINESS.md](docs/BUSINESS.md)
 - Customer-facing documents hide cost/profit
 - Everything free — Firebase Spark plan, no Blaze — **except** the AI

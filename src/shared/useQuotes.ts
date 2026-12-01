@@ -31,6 +31,7 @@ export function useQuotes(customerId: string) {
     lines: UILine[],
     totalSale: number,
     status: QuoteStatus,
+    gstEnabled: boolean,
     existingId?: string
   ): Promise<string> {
     const now = Date.now();
@@ -40,6 +41,7 @@ export function useQuotes(customerId: string) {
         lines,
         totalSale,
         status,
+        gstEnabled,
         updatedAt: now,
       });
       return existingId;
@@ -51,6 +53,7 @@ export function useQuotes(customerId: string) {
       lines,
       totalSale,
       status,
+      gstEnabled,
       createdAt: now,
       updatedAt: now,
     });

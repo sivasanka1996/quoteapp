@@ -51,6 +51,7 @@ export function useInvoices(customerId: string) {
     lines: UILine[],
     totalSale: number,
     paymentStatus: PaymentStatus,
+    gstEnabled: boolean,
     existingId?: string,
     quoteId?: string
   ): Promise<{ id: string; invoiceNumber?: string }> {
@@ -61,6 +62,7 @@ export function useInvoices(customerId: string) {
         lines,
         totalSale,
         paymentStatus,
+        gstEnabled,
         updatedAt: now,
       });
       return { id: existingId };
@@ -75,6 +77,7 @@ export function useInvoices(customerId: string) {
       lines,
       totalSale,
       paymentStatus,
+      gstEnabled,
       createdAt: now,
       updatedAt: now,
     });

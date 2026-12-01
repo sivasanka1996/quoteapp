@@ -1,4 +1,4 @@
-import { type LineInput } from "../calc/engine";
+import { type LineInput, resolvePrice } from "../calc/engine";
 import { toPriceMode } from "./priceMode";
 import { type UILine, type ItemDoc } from "../types";
 import { type ReadItem } from "../readImage";
@@ -14,26 +14,72 @@ export function blankLine(): UILine {
   return {
     id: nextId++, name: "", qty: "",
     costMode: "discount", costList: "", costDisc1: "", costDisc2: "", costRate: "",
-    sellMode: "direct", sellList: "", sellDisc1: "", sellDisc2: "", sellRate: "",
+    sellMode: "discount", sellList: "", sellDisc1: "", sellDisc2: "", sellRate: "",
     gstPct: "18",
   };
 }
 
-export function toLineInput(l: UILine): LineInput {
+/**
+ * `gstOn` is the quote/invoice-level "Add GST" toggle — when off, every
+ * line's GST counts as 0 (the per-line gstPct is kept, so switching it back
+ * on restores it). See docs/quotations.md.
+ */
+export function toLineInput(l: UILine, gstOn = true): LineInput {
   return {
     name: l.name, qty: parseInt(l.qty) || 0,
     cost: toPriceMode(l.costMode, l.costList, l.costDisc1, l.costDisc2, l.costRate),
     sell: toPriceMode(l.sellMode, l.sellList, l.sellDisc1, l.sellDisc2, l.sellRate),
-    gstPct: parseFloat(l.gstPct) || 0,
+    gstPct: gstOn ? parseFloat(l.gstPct) || 0 : 0,
   };
 }
 
-/** Copies a catalog item's cost fields onto a line — shape matches 1:1. */
-export function costPatchFrom(item: ItemDoc): Partial<UILine> {
-  return {
-    costMode: item.costMode, costList: item.costList,
-    costDisc1: item.costDisc1, costDisc2: item.costDisc2, costRate: item.costRate,
-  };
+// ---- Simplified sell-side entry ----
+// The line editor shows only List price, Discount % and Final price. Dad
+// types either the discount or the final price; the other one is derived
+// and shown. Under the hood this is still the same UILine sell fields:
+// typing a discount sets sellMode "discount", typing a final price sets
+// sellMode "direct" — so old saved lines read and calculate unchanged.
+
+/** Trim a number to at most 2 decimals, no trailing zeros: 12.5, 64.7, 100 */
+function short(n: number): string {
+  return String(Math.round(n * 100) / 100);
+}
+
+/** Per-unit price the customer pays, from the line's sell fields. */
+export function finalPriceOf(l: UILine): number {
+  return resolvePrice(toPriceMode(l.sellMode, l.sellList, l.sellDisc1, l.sellDisc2, l.sellRate));
+}
+
+/** What the Discount % box shows: typed value, or derived from list vs final price. */
+export function discountFieldValue(l: UILine): string {
+  if (l.sellMode === "discount" && !l.sellDisc2.trim()) return l.sellDisc1;
+  const list = parseFloat(l.sellList) || 0;
+  const final = finalPriceOf(l);
+  if (list <= 0 || final <= 0) return "";
+  const d = (1 - final / list) * 100;
+  return d > 0 ? short(d) : "";
+}
+
+/** What the Final price box shows: typed value, or derived from list and discount. */
+export function finalPriceFieldValue(l: UILine): string {
+  if (l.sellMode === "direct") return l.sellRate;
+  if (!(parseFloat(l.sellList) > 0)) return "";
+  return short(finalPriceOf(l));
+}
+
+/** Dad typed a discount → final price is derived from it. */
+export function discountPatch(value: string): Partial<UILine> {
+  return { sellMode: "discount", sellDisc1: value, sellDisc2: "" };
+}
+
+/** Dad typed a final price → discount is derived from it. */
+export function finalPricePatch(value: string): Partial<UILine> {
+  return { sellMode: "direct", sellRate: value };
+}
+
+/** The catalog's list price is the maker's list — same number on the sell side. */
+export function listPatchFrom(item: ItemDoc): Partial<UILine> {
+  return item.costList.trim() ? { sellList: item.costList } : {};
 }
 
 /**
@@ -54,12 +100,12 @@ export function discountLabel(d1: string, d2: string): string {
   return `${v1 || v2}% off`;
 }
 
-export type BlanketSide = "cost" | "sell" | "both";
-export interface Blanket { side: BlanketSide; disc1: string; disc2: string; }
-
-export function applyBlanket(_l: UILine, b: Blanket): Partial<UILine> {
-  const p: Partial<UILine> = {};
-  if (b.side === "cost" || b.side === "both") { p.costMode = "discount"; p.costDisc1 = b.disc1; p.costDisc2 = b.disc2; }
-  if (b.side === "sell" || b.side === "both") { p.sellMode = "discount"; p.sellDisc1 = b.disc1; p.sellDisc2 = b.disc2; }
-  return p;
+/**
+ * Blanket discount: one discount % applied to the selling price of every
+ * chosen line. Lines with no list price are left alone — a discount on a
+ * missing list price would zero the line out.
+ */
+export function applyBlanket(l: UILine, disc: string): Partial<UILine> {
+  if (!(parseFloat(l.sellList) > 0)) return {};
+  return discountPatch(disc);
 }

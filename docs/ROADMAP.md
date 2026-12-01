@@ -8,9 +8,12 @@ plus one dev-facing tool:
 - **Dashboard** — overview: stat tiles, tiles into the other sections.
 - **Pricing** — a persistent vendor **cost** catalog, by item and brand, fed
   by photographing vendor price lists (reuses the existing image-reading
-  pipeline). Sell pricing stays in Quotations' existing discount tool.
+  pipeline). Sell pricing stays in Quotations' item form.
 - **Quotations** — today's existing feature, extended to pull prices from the
-  Pricing catalog instead of typing them from scratch each time.
+  Pricing catalog instead of typing them from scratch each time. Since Dec
+  2026 the item form is simplified to list price + discount or final price
+  (sell only, no cost/profit) with a per-quote Add GST / No GST switch — see
+  [quotations.md](quotations.md).
 - **Billing** — invoice generation, either standalone or converted from an
   accepted quote.
 - **Idea Tracker** (dev-facing, not a "business" area) — tracks the build-out
@@ -60,6 +63,10 @@ workflow runs Claude Code to fix it and push straight to `main`,
 fully automatically — see [feedbackbot.md](feedbackbot.md). What's next is
 Dad actually using it and the pre-handover checklist in `CLAUDE.md` (auth,
 locking Firestore rules, etc.) — not a new module.
+
+**Dec 2026:** simplified the quote/invoice item form at Siva's request
+(list price + discount *or* final price, no cost side, no profit display,
+per-quote GST on/off) — see [quotations.md](quotations.md).
 
 ## Build order
 

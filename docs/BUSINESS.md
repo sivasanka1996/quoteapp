@@ -33,20 +33,35 @@ customer, when he quotes a discount off a list price instead of a flat
 rate). Getting this wrong (adding instead of compounding) silently
 overstates Dad's cost and understates his real margin.
 
-## Two ways to price a line, either side
+## How a line is priced in the app (since Dec 2026)
 
-A line's cost and sell can each independently be:
-- **Discount mode** — a list price + one or two discount percentages.
-- **Direct mode** — a flat rate entered directly, no list price involved.
+The quote/invoice item form is **sell side only**: Dad enters a **list
+price** and then **either a discount % or a final price** — he types one and
+the app derives the other (`final = list × (1 − d)`, or
+`d = 1 − final / list`). There is no cost entry on the quote any more.
 
-Dad mixes these freely — e.g. cost via discount off a vendor's price list,
-sell as a round direct rate he's decided to charge.
+Under the hood a line is still stored as one of two modes:
+- **Discount mode** — list price + discount (old lines may also carry a
+  second stacked discount, which still compounds and shows as its
+  effective %).
+- **Direct mode** — a final price typed directly; the list price is then
+  optional and only used to show the discount.
+
+Vendor cost (the discount-chain side above) now lives only in the Pricing
+catalog — see [pricing.md](pricing.md).
 
 ## GST
 
 Pass-through only, never profit. Default 18%, editable per line (some
 materials carry different GST rates). Computed on the sale total, added on
-top for the customer-facing grand total.
+top for the customer-facing grand total. A whole quote or invoice can be
+set to **No GST** (Dec 2026) — then no line adds GST and the customer
+document shows just a Total.
+
+Note: since Dec 2026 the quote editor no longer asks for cost, so it no
+longer shows profit — see [quotations.md](quotations.md). The profit model
+above still describes the business; the app just doesn't compute it per
+quote today.
 
 ## Rounding (tunable — not yet fully confirmed)
 

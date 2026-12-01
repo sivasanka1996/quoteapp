@@ -50,6 +50,7 @@ export interface QuoteDoc {
   lines: UILine[];
   totalSale: number;  // denormalized for list display
   status?: QuoteStatus; // optional — quotes saved before this field existed
+  gstEnabled?: boolean; // "Add GST" toggle — optional, quotes saved before it read as on
   createdAt: number;
   updatedAt: number;
 }
@@ -57,6 +58,11 @@ export interface QuoteDoc {
 // Quotes written before `status` existed read as undefined — treat them as draft
 export function quoteStatus(q: QuoteDoc): QuoteStatus {
   return q.status ?? "draft";
+}
+
+// Quotes/invoices saved before the "Add GST" toggle existed always added GST
+export function gstEnabled(d: { gstEnabled?: boolean } | null | undefined): boolean {
+  return d?.gstEnabled ?? true;
 }
 
 // Build-tracking status for an idea — see docs/ideas.md
@@ -130,6 +136,7 @@ export interface InvoiceDoc {
   lines: UILine[];
   totalSale: number; // denormalized for list display
   paymentStatus: PaymentStatus;
+  gstEnabled?: boolean; // "Add GST" toggle — optional, invoices saved before it read as on
   createdAt: number;
   updatedAt: number;
 }

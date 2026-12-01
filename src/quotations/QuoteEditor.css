@@ -809,7 +809,32 @@
   white-space: nowrap;
 }
 
-/* --- Price side blocks --- */
+/* --- Simplified price entry: list price, discount %, final price --- */
+
+.qe-price {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--sell-bg);
+}
+
+/* The box Dad didn't type in — filled in for him, quieter */
+.qe-price .is-derived .qe-input {
+  background: var(--surface-2, transparent);
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.qe-price-hint {
+  margin: calc(-1 * var(--s-2)) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+/* --- Price side blocks (Pricing catalog's edit sheet) --- */
 
 .qe-side {
   border: 1px solid var(--line);
