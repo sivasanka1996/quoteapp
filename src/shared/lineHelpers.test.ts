@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  blankLine, toLineInput, discountFieldValue, finalPriceFieldValue,
+  blankLine, hasListPrice, toLineInput, discountFieldValue, finalPriceFieldValue,
   discountPatch, finalPricePatch, finalPriceOf, applyBlanket,
 } from "./lineHelpers";
 import { calcLine } from "../calc/engine";
@@ -58,5 +58,22 @@ describe("blanket discount", () => {
   it("skips lines without a list price", () => {
     expect(applyBlanket(line(finalPricePatch("90")), "10")).toEqual({});
     expect(applyBlanket(line({ sellList: "100" }), "10")).toMatchObject({ sellMode: "discount", sellDisc1: "10" });
+  });
+});
+
+describe("optional list price", () => {
+  it("prices a line from the final price alone, with no discount", () => {
+    const l = line({ qty: "4", ...finalPricePatch("250") });
+    expect(hasListPrice(l)).toBe(false);
+    expect(finalPriceFieldValue(l)).toBe("250");
+    expect(discountFieldValue(l)).toBe("");
+    expect(calcLine(toLineInput(l)).lineSaleTotal).toBe(1000);
+  });
+
+  it("derives the discount once a list price is added to a rate-only line", () => {
+    const l = line({ ...finalPricePatch("80"), sellList: "100" });
+    expect(hasListPrice(l)).toBe(true);
+    expect(discountFieldValue(l)).toBe("20");
+    expect(finalPriceFieldValue(l)).toBe("80");
   });
 });

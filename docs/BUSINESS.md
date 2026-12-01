@@ -35,8 +35,9 @@ overstates Dad's cost and understates his real margin.
 
 ## How a line is priced in the app (since Dec 2026)
 
-The quote/invoice item form is **sell side only**: Dad enters a **list
-price** and then **either a discount % or a final price** — he types one and
+The quote/invoice item form is **sell side only**: Dad enters either just a
+**final price** (list price is optional), or a **list price** and then
+**either a discount % or a final price** — he types one and
 the app derives the other (`final = list × (1 − d)`, or
 `d = 1 − final / list`). There is no cost entry on the quote any more.
 

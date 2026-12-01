@@ -5,7 +5,7 @@ import { type UILine, type ItemDoc } from "../types";
 import { findMatches } from "./matchCatalog";
 import {
   discountLabel, listPatchFrom, discountFieldValue, finalPriceFieldValue,
-  discountPatch, finalPricePatch,
+  discountPatch, finalPricePatch, hasListPrice,
 } from "./lineHelpers";
 
 // Line-items editing components — shared by Quotations' QuoteEditor and
@@ -32,7 +32,7 @@ export function LineRow({
   onAskDelete: () => void; onCancelDelete: () => void; onConfirmDelete: () => void;
 }) {
   const qty = parseInt(l.qty) || 0;
-  const disc = l.sellMode === "discount" ? discountLabel(l.sellDisc1, l.sellDisc2) : "";
+  const disc = l.sellMode === "discount" && hasListPrice(l) ? discountLabel(l.sellDisc1, l.sellDisc2) : "";
   const noRate = r.resolvedSell <= 0;
   const unnamed = l.name.trim() === "";
 
@@ -109,6 +109,9 @@ export function LineEditorSheet({
 
   // Which of the two boxes Dad typed in — the other one is the derived one
   const typedFinal = l.sellMode === "direct";
+  // List price is optional: with none, Dad just types the final price and
+  // there is no discount (a discount on no list price would mean ₹0).
+  const hasList = hasListPrice(l);
 
   return (
     <div
@@ -160,21 +163,22 @@ export function LineEditorSheet({
 
           <div className="qe-price">
             <label className="qe-field">
-              <span>List price</span>
+              <span>List price <em className="qe-optional">(optional)</em></span>
               <input
                 className="qe-input num"
                 value={l.sellList}
-                placeholder="0"
+                placeholder="optional"
                 inputMode="decimal"
                 onChange={(e) => onChange({ sellList: e.target.value })}
               />
             </label>
-            <label className={"qe-field" + (typedFinal ? " is-derived" : "")}>
+            <label className={"qe-field" + (typedFinal || !hasList ? " is-derived" : "")}>
               <span>Discount %</span>
               <input
                 className="qe-input num"
-                value={discountFieldValue(l)}
-                placeholder="e.g. 20"
+                value={hasList ? discountFieldValue(l) : ""}
+                placeholder={hasList ? "e.g. 20" : "—"}
+                disabled={!hasList}
                 inputMode="decimal"
                 onChange={(e) => onChange(discountPatch(e.target.value))}
               />
@@ -191,7 +195,9 @@ export function LineEditorSheet({
             </label>
           </div>
           <p className="qe-price-hint">
-            Enter a discount <em>or</em> a final price — the other fills in.
+            {hasList
+              ? <>Enter a discount <em>or</em> a final price — the other fills in.</>
+              : <>Just enter the final price. Add a list price only if you want a discount shown.</>}
           </p>
 
           <div className="qe-sheet-foot-stats">

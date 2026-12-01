@@ -11,7 +11,7 @@ plus one dev-facing tool:
   pipeline). Sell pricing stays in Quotations' item form.
 - **Quotations** — today's existing feature, extended to pull prices from the
   Pricing catalog instead of typing them from scratch each time. Since Dec
-  2026 the item form is simplified to list price + discount or final price
+  2026 the item form is simplified to (optional) list price + discount or final price
   (sell only, no cost/profit) with a per-quote Add GST / No GST switch — see
   [quotations.md](quotations.md).
 - **Billing** — invoice generation, either standalone or converted from an

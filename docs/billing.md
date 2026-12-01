@@ -92,7 +92,8 @@ shell, wired to the shared pieces above).
 
 ## Simplified item entry (Dec 2026)
 The invoice editor shares `LineEditorSheet` with quotations, so it got the
-same simplification: list price + discount *or* final price, no cost side,
+same simplification: optional list price + discount *or* final price (or
+just a final price), no cost side,
 no profit card, one-box blanket discount, and a per-invoice **Add GST / No
 GST** toggle (`gstEnabled` on the invoice, carried over from the quote on
 Convert to Invoice). Details in [quotations.md](quotations.md).

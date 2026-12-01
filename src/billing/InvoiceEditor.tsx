@@ -191,7 +191,8 @@ export function InvoiceEditor({
   const customerLines: CustomerLine[] = lines.map((l, i) => {
     const listPrice = parseFloat(l.sellList) || null;
     let sellDisc1 = "", sellDisc2 = "";
-    if (l.sellMode === "discount") { sellDisc1 = l.sellDisc1; sellDisc2 = l.sellDisc2; }
+    // No list price → no discount on the customer's document (list price is optional)
+    if (listPrice && l.sellMode === "discount") { sellDisc1 = l.sellDisc1; sellDisc2 = l.sellDisc2; }
     else if (listPrice && results[i].resolvedSell > 0) {
       const d = (1 - results[i].resolvedSell / listPrice) * 100;
       sellDisc1 = d > 0 ? d.toFixed(2) : "";
