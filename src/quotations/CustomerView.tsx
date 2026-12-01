@@ -59,8 +59,12 @@ export function CustomerView({
   customerName = "", quoteName = "", documentTitle = "Quotation", invoiceNumber,
   autoShare = false, onShareHandled,
 }: CustomerViewProps) {
+  // List price is optional per line. When no line has one, the List price
+  // and Discount columns would be all "—", so they start hidden (Dad can
+  // still switch them back on with the column toggles).
+  const anyList = lines.some((l) => l.listPrice);
   const [visible, setVisible] = useState<Set<ColKey>>(
-    new Set(["qty", "listPrice", "discount", "rate", "amount"])
+    new Set<ColKey>(anyList ? ["qty", "listPrice", "discount", "rate", "amount"] : ["qty", "rate", "amount"])
   );
   const docRef = useRef<HTMLDivElement>(null);
   const [sharing, setSharing] = useState(false);

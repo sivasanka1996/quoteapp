@@ -5,7 +5,7 @@ Built — this is the original app, live in production.
 
 ## What it does
 Lets Dad build a quote for a customer: add line items by hand, by photo
-(image reading), or by voice; price each line with just a **list price**
+(image reading), or by voice; price each line with just a **final price**, or an optional **list price**
 plus **either a discount % or a final price** (he types one, the other
 fills in); choose **Add GST / No GST** for the whole quote; see live totals
 (subtotal, GST, grand total) as he edits; mark the quote's status (draft / sent /
@@ -100,6 +100,18 @@ from the old location.
   (`sellDisc2` set) just shows its effective discount (e.g. 10%+10% → 19).
   New lines default to `sellMode: "discount"`, so a list price alone sells
   at list.
+- **List price is optional (Dec 2026, Siva's ask: "in rate also give option
+  to add list price, not mandatory").** The List price box is labelled
+  "(optional)". With it blank, Dad types just the Final price: the Discount %
+  box is disabled and blank, the row shows no discount chip, and the hint
+  says so. Typing a list price re-enables the discount and the usual
+  derive-the-other behaviour. On the customer document a line with no list
+  price shows "—" for list price and discount (a stale discount on such a
+  line is never printed), and when *no* line has a list price the List
+  price and Discount columns start hidden (the column toggles still bring
+  them back). No data change: a rate-only line is just `sellMode: "direct"`
+  with empty `sellList`, which old quotes could already hold. Helper:
+  `hasListPrice()` in `src/shared/lineHelpers.ts`.
 - **Cost and profit are no longer shown** in the quote (or invoice) editor:
   the item rows' profit figure, the "Total cost" summary row, and the Profit
   card are gone. Cost fields still exist on `UILine` and old lines keep

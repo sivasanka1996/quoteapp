@@ -67,6 +67,15 @@ export function finalPriceFieldValue(l: UILine): string {
   return short(finalPriceOf(l));
 }
 
+/**
+ * List price is optional. Without one, the line is rate-only: Dad types just
+ * the final price and no discount is shown or allowed (a discount on no list
+ * price would price the line at ₹0).
+ */
+export function hasListPrice(l: UILine): boolean {
+  return parseFloat(l.sellList) > 0;
+}
+
 /** Dad typed a discount → final price is derived from it. */
 export function discountPatch(value: string): Partial<UILine> {
   return { sellMode: "discount", sellDisc1: value, sellDisc2: "" };
@@ -106,6 +115,6 @@ export function discountLabel(d1: string, d2: string): string {
  * missing list price would zero the line out.
  */
 export function applyBlanket(l: UILine, disc: string): Partial<UILine> {
-  if (!(parseFloat(l.sellList) > 0)) return {};
+  if (!hasListPrice(l)) return {};
   return discountPatch(disc);
 }
