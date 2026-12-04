@@ -38,15 +38,15 @@ export function LineRow({
 
   return (
     <div className={"qe-row" + (selected ? " is-selected" : "")}>
-      <button
-        className={"qe-row-num" + (selected ? " is-selected" : "")}
-        onClick={onToggleSelect}
-        aria-pressed={selected}
+      <input
+        type="checkbox"
+        className="qe-row-check"
+        checked={selected}
+        onChange={onToggleSelect}
         aria-label={`Select item ${index}`}
-        title="Select for blanket discount"
-      >
-        {selected ? "✓" : index}
-      </button>
+        title="Select for discount / GST"
+      />
+      <span className="qe-row-num">{index}</span>
 
       <button className="qe-row-main" onClick={onEdit}>
         <span className="qe-row-name">
@@ -56,12 +56,16 @@ export function LineRow({
           <span className="tnum">
             {qty} × {formatINR(r.resolvedSell, 2)}
           </span>
-          {disc && <span className="qe-chip">{disc}</span>}
-          {noRate && <span className="qe-chip qe-chip-warn">no price</span>}
+          {disc && <span className="qe-chip">{disc}</span>}          {noRate && <span className="qe-chip qe-chip-warn">no price</span>}
         </span>
       </button>
 
-      <span className="qe-row-amount tnum">{formatINR(r.lineSaleTotal)}</span>
+      <span className="qe-row-amt">
+        <span className="qe-row-amount tnum">{formatINR(r.lineSaleTotal)}</span>
+        {r.gstAmount > 0 && (
+          <span className="qe-row-gst tnum">+ GST {formatINR(r.gstAmount)}</span>
+        )}
+      </span>
 
       {confirmingDelete ? (
         <span className="qe-row-confirm">
@@ -89,11 +93,9 @@ export function LineRow({
 // ---- Line editor bottom sheet ----
 
 export function LineEditorSheet({
-  line: l, index, result: r, catalogItems, gstOn, onChange, onDelete, onClose,
+  line: l, index, result: r, catalogItems, onChange, onDelete, onClose,
 }: {
   line: UILine; index: number; result: LineResult; catalogItems: ItemDoc[];
-  /** The quote/invoice-level "Add GST" toggle — hides the GST % box when off. */
-  gstOn: boolean;
   onChange: (patch: Partial<UILine>) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -201,30 +203,9 @@ export function LineEditorSheet({
           </p>
 
           <div className="qe-sheet-foot-stats">
-            {gstOn && (
-              <label className="qe-field qe-field-third">
-                <span>GST %</span>
-                <input
-                  className="qe-input num"
-                  value={l.gstPct}
-                  inputMode="numeric"
-                  onChange={(e) => onChange({ gstPct: e.target.value })}
-                />
-              </label>
-            )}
             <div className="qe-stat">
               <span>Amount</span>
               <strong className="tnum">{formatINR(r.lineSaleTotal)}</strong>
-            </div>
-            {gstOn && (
-              <div className="qe-stat">
-                <span>GST</span>
-                <strong className="tnum">{formatINR(r.gstAmount)}</strong>
-              </div>
-            )}
-            <div className="qe-stat">
-              <span>Line total</span>
-              <strong className="tnum">{formatINR(r.lineCustomerTotal)}</strong>
             </div>
           </div>
         </div>
@@ -262,6 +243,42 @@ export function GstToggle({ on, onChange }: { on: boolean; onChange: (on: boolea
         No GST
       </button>
     </div>
+  );
+}
+
+// GST card: on/off toggle plus a GST % applied to all items or the selected ones
+// (replaces the old per-item GST box in the line editor).
+export function GstCard({ on, onToggle, selectedCount, lineCount, onApplyAll, onApplySelected }: {
+  on: boolean; onToggle: (on: boolean) => void;
+  selectedCount: number; lineCount: number;
+  onApplyAll: (pct: string) => void; onApplySelected: (pct: string) => void;
+}) {
+  const [pct, setPct] = useState("18");
+  const valid = pct.trim() !== "" && !isNaN(parseFloat(pct));
+  return (
+    <section className="qe-card">
+      <h3>GST</h3>
+      <GstToggle on={on} onChange={onToggle} />
+      {on && (
+        <>
+          <input
+            className="qe-input num"
+            value={pct}
+            placeholder="GST % — e.g. 18"
+            inputMode="decimal"
+            aria-label="GST percent"
+            onChange={(e) => setPct(e.target.value)}
+          />
+          <button className="qe-btn-primary" onClick={() => onApplyAll(pct.trim())} disabled={lineCount === 0 || !valid}>
+            Apply GST to All
+          </button>
+          <button className="qe-btn-ghost" onClick={() => onApplySelected(pct.trim())} disabled={selectedCount === 0 || !valid}>
+            Apply to selected{selectedCount > 0 ? ` (${selectedCount})` : ""}
+          </button>
+          <p className="qe-note">Tick items in the list to set GST on just those. Use 0 for items with no GST.</p>
+        </>
+      )}
+    </section>
   );
 }
 

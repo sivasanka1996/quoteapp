@@ -63,6 +63,23 @@
   box-shadow: 0 0 0 3px var(--green-50);
 }
 
+/* Status pills sit in the top bar, using the free space beside the name field */
+.qe-top-status {
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+
+.qe-top-status .sp {
+  flex-wrap: nowrap;
+}
+
+.qe-top-status .sp-btn {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+}
+
 .qe-top-actions {
   display: flex;
   align-items: center;
@@ -197,6 +214,15 @@
   background: var(--green-50);
 }
 
+.qe-row-check {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--green-700);
+  cursor: pointer;
+}
+
 .qe-row-num {
   width: 30px;
   height: 30px;
@@ -207,7 +233,6 @@
   color: var(--ink-3);
   font-size: var(--fs-xs);
   font-weight: 700;
-  cursor: pointer;
   display: grid;
   place-items: center;
   padding: 0;
@@ -283,6 +308,20 @@
 
 .qe-row-profit.is-loss {
   color: var(--loss);
+}
+
+.qe-row-amt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.qe-row-gst {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
 }
 
 .qe-row-amount {
@@ -432,6 +471,10 @@
   gap: var(--s-3);
   position: sticky;
   top: calc(72px + env(safe-area-inset-top));
+  /* Taller than the screen? Scroll the panel itself so every card stays reachable. */
+  max-height: calc(100vh - 88px - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .qe-card {
@@ -984,10 +1027,26 @@
 
   .qe-aside {
     position: static;
+    max-height: none;
+    overflow-y: visible;
   }
 
   .qe-top {
     flex-wrap: wrap;
+  }
+
+  .qe-top-status {
+    width: 100%;
+    order: 2;
+    align-self: auto;
+  }
+
+  .qe-top-status .sp {
+    flex-wrap: wrap;
+  }
+
+  .qe-top-status .sp-btn {
+    flex: 1 1 auto;
   }
 
   .qe-top-actions {

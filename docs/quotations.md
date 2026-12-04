@@ -89,8 +89,8 @@ from the old location.
 ## Decisions made
 - **Simplified item entry (Dec 2026, Siva's ask: "too complex to add an
   item").** The line editor sheet now shows only: item name, qty, **List
-  price**, **Discount %**, **Final price** (per unit), and GST % when GST is
-  on. Dad types a discount *or* a final price and the other is derived and
+  price**, **Discount %**, **Final price** (per unit). (GST % used to be here
+  too; it moved to the GST card — see below.) Dad types a discount *or* a final price and the other is derived and
   shown greyed/italic. No cost side, no Discount/Rate mode switch, no second
   "extra discount" box. Under the hood it is the **same `UILine` sell
   fields** — typing a discount sets `sellMode: "discount"` +
@@ -125,10 +125,23 @@ from the old location.
 - **GST on/off is per quote, not per line** — a "GST: Add GST / No GST"
   card in the editor's side panel, saved as `gstEnabled` on the quote
   (missing = on, so old quotes still add GST). Off → every line's GST
-  counts as 0 (`toLineInput(l, gstOn)`), the per-line GST % box hides, and
+  counts as 0 (`toLineInput(l, gstOn)`) and
   the customer document drops its GST row and says "Total" instead of
   "Grand Total". Each line's `gstPct` is kept, so switching back on
   restores it. Convert to Invoice carries the choice over.
+- **GST % is set from the GST card, not per item (Dec 2026, Siva's ask).**
+  With GST on, the card (`GstCard` in `src/shared/LineItemsEditor.tsx`) has a
+  GST % box (default 18) with **Apply GST to All** / **Apply to selected** —
+  same pattern as the discount card; it writes each line's `gstPct`, so the
+  engine and saved data are unchanged. The line editor sheet no longer has a
+  GST % box. A row with GST shows "+ GST ₹x" under its amount.
+- **Item selection uses a real checkbox on each row** (was: tap the number
+  circle, which nobody found). Selection drives both "Apply to selected"
+  buttons.
+- **Status / Payment status pills live in the top bar** next to the name
+  field (were a side-panel card). The side panel scrolls on its own when
+  taller than the window so the GST and Summary cards stay reachable; GST
+  sits right under Discount.
 - Discounts compound (`list × (1−d1) × (1−d2)`), never add — see
   [BUSINESS.md](../docs/BUSINESS.md).
 - Profit is pre-GST; GST is pass-through and never enters it.

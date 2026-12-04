@@ -15,7 +15,7 @@ import {
   blankLine, toLineInput, listPatchFrom, catalogMatchFor, applyBlanket,
 } from "../shared/lineHelpers";
 import {
-  LineRow, LineEditorSheet, Row, GstToggle,
+  LineRow, LineEditorSheet, Row, GstCard,
   PlusIcon, CameraIcon, MicIcon,
 } from "../shared/LineItemsEditor";
 import "./QuoteEditor.css";
@@ -108,6 +108,14 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
   }
   function applyBlanketToSelected() {
     setLines((prev) => prev.map((l) => (selected.has(l.id) ? { ...l, ...applyBlanket(l, blanketDisc) } : l)));
+    setSavedAt(null);
+  }
+  function applyGstToAll(pct: string) {
+    setLines((prev) => prev.map((l) => ({ ...l, gstPct: pct })));
+    setSavedAt(null);
+  }
+  function applyGstToSelected(pct: string) {
+    setLines((prev) => prev.map((l) => (selected.has(l.id) ? { ...l, gstPct: pct } : l)));
     setSavedAt(null);
   }
 
@@ -213,6 +221,9 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
             onChange={(e) => { setQuoteName(e.target.value); setSavedAt(null); }}
             aria-label="Quote name"
           />
+        </div>
+        <div className="qe-top-status">
+          <StatusPicker status={status} onChange={handleStatusChange} />
         </div>
         <div className="qe-top-actions">
           <div className="qe-viewtoggle" role="group" aria-label="View">
@@ -322,15 +333,14 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
             <p className="qe-note">Taken off each item's list price. Items without a list price are skipped.</p>
           </section>
 
-          <section className="qe-card">
-            <h3>Status</h3>
-            <StatusPicker status={status} onChange={handleStatusChange} />
-          </section>
-
-          <section className="qe-card">
-            <h3>GST</h3>
-            <GstToggle on={gstOn} onChange={handleGstChange} />
-          </section>
+          <GstCard
+            on={gstOn}
+            onToggle={handleGstChange}
+            selectedCount={selected.size}
+            lineCount={lines.length}
+            onApplyAll={applyGstToAll}
+            onApplySelected={applyGstToSelected}
+          />
 
           <section className="qe-card">
             <h3>Summary</h3>
@@ -376,7 +386,6 @@ export function QuoteEditor({ customer, existingQuote, initialItems, onBack }: P
           index={editingIndex + 1}
           result={results[editingIndex]}
           catalogItems={catalogItems}
-          gstOn={gstOn}
           onChange={(patch) => updateLine(editing.id, patch)}
           onDelete={() => { deleteLine(editing.id); setEditingId(null); }}
           onClose={() => setEditingId(null)}
