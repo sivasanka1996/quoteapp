@@ -9,8 +9,19 @@ export interface ReadItem {
 export interface ReadResult {
   items: ReadItem[];
   confidence: "full" | "partial" | "low";
+  model?: string;
+  passes?: number;
   notes?: string;
 }
+
+export const GEMINI_MODELS = [
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (default)" },
+  { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite" },
+  { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (old)" },
+] as const;
+
+export type GeminiModelId = (typeof GEMINI_MODELS)[number]["id"];
 
 /** A minimal catalog item, sent so Gemini can match extracted lines against it by meaning. */
 export interface CatalogHint {
@@ -22,7 +33,7 @@ export interface CatalogHint {
 // Add to .env.local: VITE_IMAGE_PROXY_URL=https://your-worker.workers.dev
 const PROXY_URL = import.meta.env.VITE_IMAGE_PROXY_URL as string | undefined;
 
-export async function readImageItems(file: File, catalog?: CatalogHint[]): Promise<ReadResult> {
+export async function readImageItems(file: File, catalog?: CatalogHint[], model?: string): Promise<ReadResult> {
   if (!PROXY_URL) {
     throw new Error(
       "Image reader not configured — add VITE_IMAGE_PROXY_URL=https://... to .env.local"
@@ -38,6 +49,7 @@ export async function readImageItems(file: File, catalog?: CatalogHint[]): Promi
       imageBase64,
       mimeType: file.type || "image/jpeg",
       ...(catalog && catalog.length > 0 ? { catalog } : {}),
+      ...(model ? { model } : {}),
     }),
   });
 

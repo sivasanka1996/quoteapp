@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { readImageItems, type ReadItem, type CatalogHint } from "../readImage";
+import { readImageItems, type ReadItem, type CatalogHint, GEMINI_MODELS, type GeminiModelId } from "../readImage";
 import "./ImageReader.css";
 
 interface Props {
@@ -29,6 +29,8 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
   const [error, setError] = useState("");
   const [items, setItems] = useState<ConfirmItem[]>([]);
   const [notes, setNotes] = useState("");
+  const [model, setModel] = useState<GeminiModelId>("gemini-3.8-flash");
+  const [resultInfo, setResultInfo] = useState<{ model?: string; passes?: number }>({});
 
   function stopCamera() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -92,9 +94,10 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
       const file = imageBlob instanceof File
         ? imageBlob
         : new File([imageBlob], "photo.jpg", { type: "image/jpeg" });
-      const result = await readImageItems(file, catalog);
+      const result = await readImageItems(file, catalog, model);
       setItems(result.items.map((it) => ({ ...it, _id: _itemSeq++, checked: true })));
       setNotes(result.notes ?? "");
+      setResultInfo({ model: result.model, passes: result.passes });
       setStage("confirming");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Reading failed. Please try again.");
@@ -173,7 +176,18 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
         )}
 
         {imageUrl && stage === "idle" && (
-          <button className="ir-read-btn" onClick={handleRead}>Read items from image</button>
+          <div className="ir-read-row">
+            <select
+              className="ir-model-select"
+              value={model}
+              onChange={(e) => setModel(e.target.value as GeminiModelId)}
+            >
+              {GEMINI_MODELS.map((m) => (
+                <option key={m.id} value={m.id}>{m.label}</option>
+              ))}
+            </select>
+            <button className="ir-read-btn" onClick={handleRead}>Read items from image</button>
+          </div>
         )}
 
         {stage === "reading" && (
@@ -197,6 +211,10 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
         {stage === "confirming" && items.length > 0 && (
           <div className="ir-confirm">
             <div className="ir-confirm-hd">Found {items.length} item{items.length !== 1 ? "s" : ""} — review and add:</div>
+            <div className="ir-result-meta">
+              {resultInfo.model && <span>{resultInfo.model}</span>}
+              {resultInfo.passes === 2 && <span className="ir-verified-badge">Verified</span>}
+            </div>
             {notes && <div className="ir-notes">Note: {notes}</div>}
             <div className="ir-items">
               {items.map((it) => (

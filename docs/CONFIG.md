@@ -37,6 +37,9 @@ npx wrangler secret put GEMINI_API_KEY
 ```
 **Read by:** `cf-worker/image-reader.js`, as `env.GEMINI_API_KEY`, to call
 `generativelanguage.googleapis.com`.
+**Default model:** `gemini-3.8-flash` (upgraded from `gemini-2.5-flash`,
+Dec 2026). The frontend can override the model per request via the model
+selector in the ImageReader panel.
 **Worker deployed at:** `quoteapp-image-reader.qouteappsub.workers.dev`
 (deploy with `npx wrangler deploy` from `cf-worker/`, config in
 `cf-worker/wrangler.toml`).

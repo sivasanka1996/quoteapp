@@ -164,7 +164,31 @@
   color: #555;
 }
 
-/* --- Read button --- */
+/* --- Model selector + Read button --- */
+
+.ir-read-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ir-model-select {
+  width: 100%;
+  border: 1.5px solid #d1d5db;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  color: #374151;
+  background: #f9fafb;
+  cursor: pointer;
+  appearance: auto;
+}
+
+.ir-model-select:focus {
+  outline: none;
+  border-color: #2563eb;
+}
 
 .ir-read-btn {
   width: 100%;
@@ -176,7 +200,6 @@
   font-size: 1.05rem;
   font-weight: 600;
   cursor: pointer;
-  margin-bottom: 12px;
 }
 
 .ir-read-btn:hover {
@@ -270,6 +293,23 @@
   font-weight: 600;
   font-size: 0.9rem;
   color: #374151;
+}
+
+.ir-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.ir-verified-badge {
+  background: #d1fae5;
+  color: #047857;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.7rem;
 }
 
 .ir-notes {

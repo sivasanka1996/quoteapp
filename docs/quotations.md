@@ -166,6 +166,17 @@ from the old location.
   name equality) only when Gemini didn't return one. See
   [pricing.md](pricing.md) for the worker-side prompt change
   (`cf-worker/image-reader.js`'s `buildPrompt()`).
+- **Image reader: model selector + verify loop (Dec 2026).** The
+  `ImageReaderPanel` now has a model dropdown (default `gemini-3.8-flash`)
+  that passes the chosen model to the worker. The worker accepts an optional
+  `model` field (falls back to `gemini-3.8-flash`). A conditional second
+  pass runs when the first extraction looks shaky (≤2 items or any name
+  under 2 chars): it sends the image again with the first-pass results and
+  asks Gemini to verify/fix them. The result shows which model was used and
+  whether verification ran. Available models: `gemini-3.8-flash` (free),
+  `gemini-4-hydrogen` (free), `gemini-3.5-flash-lite` (free),
+  `gemini-2.5-flash` (old, kept for fallback). Free-tier limit is ~20 RPD;
+  the verify pass costs 1 extra request when it fires.
 - **Catalog auto-fill for voice items stays exact-name-only** — voice
   parsing doesn't go through Gemini, so there's no semantic match available
   there; `exactMatch()` is used directly, same as before.
