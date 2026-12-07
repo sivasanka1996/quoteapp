@@ -25,6 +25,8 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
 
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
+  const [isPdf, setIsPdf] = useState(false);
+  const [fileName, setFileName] = useState("");
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState("");
   const [items, setItems] = useState<ConfirmItem[]>([]);
@@ -69,6 +71,8 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
       const url = URL.createObjectURL(blob);
       setImageUrl(url);
       setImageBlob(blob);
+      setIsPdf(false);
+      setFileName("");
       setStage("idle");
       setItems([]);
       setNotes("");
@@ -78,8 +82,11 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
   function handleFileChange(file: File) {
     stopCamera();
     if (imageUrl) URL.revokeObjectURL(imageUrl);
-    setImageUrl(URL.createObjectURL(file));
+    const pdf = file.type === "application/pdf";
+    setImageUrl(pdf ? null : URL.createObjectURL(file));
     setImageBlob(file);
+    setIsPdf(pdf);
+    setFileName(file.name);
     setStage("idle");
     setItems([]);
     setError("");
@@ -126,7 +133,7 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
     <div className="ir-overlay" onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}>
       <div className="ir-panel">
         <div className="ir-header">
-          <span className="ir-title">Read from image</span>
+          <span className="ir-title">Read from image / PDF</span>
           <button className="ir-close" onClick={handleClose}>✕</button>
         </div>
 
@@ -147,35 +154,42 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
               📷 Take photo
             </button>
             <label className="ir-gallery-btn">
-              🖼 Choose from gallery
+              🖼 Choose image or PDF
               <input
                 type="file"
-                accept="image/*"
+                accept="image/*,.pdf,application/pdf"
                 style={{ display: "none" }}
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileChange(f); e.target.value = ""; }}
               />
             </label>
             {error && <p className="ir-hint" style={{ color: "#dc2626" }}>{error}</p>}
-            <p className="ir-hint">Supports Telugu &amp; English handwriting or printed lists</p>
+            <p className="ir-hint">Supports images, PDFs, Telugu &amp; English</p>
           </div>
         )}
 
-        {/* Image preview */}
-        {imageUrl && stage !== "camera" && (
+        {/* Image / PDF preview */}
+        {(imageUrl || isPdf) && stage !== "camera" && (
           <div className="ir-preview-wrap">
-            <img className="ir-preview" src={imageUrl} alt="Selected" />
+            {isPdf ? (
+              <div className="ir-pdf-preview">
+                <span className="ir-pdf-icon">PDF</span>
+                <span className="ir-pdf-name">{fileName}</span>
+              </div>
+            ) : (
+              <img className="ir-preview" src={imageUrl!} alt="Selected" />
+            )}
             <div className="ir-retake-row">
-              <button className="ir-retake" onClick={openCamera}>📷 Retake</button>
+              {!isPdf && <button className="ir-retake" onClick={openCamera}>📷 Retake</button>}
               <label className="ir-retake">
-                🖼 Gallery
-                <input type="file" accept="image/*" style={{ display: "none" }}
+                🖼 {isPdf ? "Change file" : "Gallery"}
+                <input type="file" accept="image/*,.pdf,application/pdf" style={{ display: "none" }}
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileChange(f); e.target.value = ""; }} />
               </label>
             </div>
           </div>
         )}
 
-        {imageUrl && stage === "idle" && (
+        {(imageUrl || isPdf) && stage === "idle" && (
           <div className="ir-read-row">
             <select
               className="ir-model-select"
@@ -186,7 +200,7 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
                 <option key={m.id} value={m.id}>{m.label}</option>
               ))}
             </select>
-            <button className="ir-read-btn" onClick={handleRead}>Read items from image</button>
+            <button className="ir-read-btn" onClick={handleRead}>Read items from {isPdf ? "PDF" : "image"}</button>
           </div>
         )}
 

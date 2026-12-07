@@ -23,9 +23,9 @@ function buildPrompt(catalog) {
     ? `\n\nExisting catalog (id: name) — use these ids for catalogId matching:\n${catalog.map((c) => `${c.id}: ${c.name}`).join("\n")}`
     : "";
 
-  return `You are reading an image of a handwritten or printed list of electrical materials (Indian market: wires, MCBs, sockets, lugs, pipes, fans, isolators, switches, etc.). The text may be in Telugu, English, or a mix — transliterate any Telugu text to English.
+  return `You are reading an image or PDF of a handwritten or printed list of electrical materials (Indian market: wires, MCBs, sockets, lugs, pipes, fans, isolators, switches, etc.). The text may be in Telugu, English, or a mix — transliterate any Telugu text to English.
 
-Focus ONLY on the document in the image — ignore any computer screens, backgrounds, or watermarks.
+Focus ONLY on the document content — ignore any computer screens, backgrounds, or watermarks. For multi-page PDFs, extract items from ALL pages.
 
 Extract EVERY line item from top to bottom. Return a JSON array only, no explanation:
 
@@ -52,7 +52,7 @@ function buildVerifyPrompt(items, catalog) {
     ? `\n\nExisting catalog (id: name) for catalogId matching:\n${catalog.map((c) => `${c.id}: ${c.name}`).join("\n")}`
     : "";
 
-  return `You are verifying an extraction from an image of electrical materials. The first pass extracted these items:
+  return `You are verifying an extraction from an image or PDF of electrical materials. The first pass extracted these items:
 
 ${JSON.stringify(items, null, 2)}
 

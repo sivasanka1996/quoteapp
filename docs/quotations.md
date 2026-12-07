@@ -177,6 +177,12 @@ from the old location.
   `gemini-4-hydrogen` (free), `gemini-3.5-flash-lite` (free),
   `gemini-2.5-flash` (old, kept for fallback). Free-tier limit is ~20 RPD;
   the verify pass costs 1 extra request when it fires.
+- **PDF support (Dec 2026).** The image reader also accepts PDF files —
+  Gemini handles `application/pdf` as inline data the same way it handles
+  images. The file picker accepts `image/*` and `.pdf`. A PDF preview shows
+  a red "PDF" badge and the filename (no thumbnail). Multi-page PDFs are
+  supported; the prompt tells Gemini to extract items from all pages. Same
+  model selector, same verify loop, same catalog matching as images.
 - **Catalog auto-fill for voice items stays exact-name-only** — voice
   parsing doesn't go through Gemini, so there's no semantic match available
   there; `exactMatch()` is used directly, same as before.
