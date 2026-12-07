@@ -148,7 +148,7 @@ export function ImageReaderPanel({ onAdd, onClose, catalog }: Props) {
         )}
 
         {/* Idle: no image yet */}
-        {stage === "idle" && !imageUrl && (
+        {stage === "idle" && !imageUrl && !isPdf && (
           <div className="ir-prompt">
             <button className="ir-camera-btn" onClick={openCamera}>
               📷 Take photo

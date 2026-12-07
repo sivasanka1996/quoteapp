@@ -275,7 +275,7 @@ export function InvoiceEditor({
               </p>
               <div className="qe-empty-actions">
                 <button className="qe-add qe-add-primary" onClick={addLine}>+ Add Item</button>
-                <button className="qe-add" onClick={() => setShowImageReader(true)}>Read from Image</button>
+                <button className="qe-add" onClick={() => setShowImageReader(true)}>Read from Image / PDF</button>
                 <button className="qe-add" onClick={() => setShowVoiceReader(true)}>Add by Voice</button>
               </div>
             </div>
@@ -316,7 +316,7 @@ export function InvoiceEditor({
                   <PlusIcon /> Add Item
                 </button>
                 <button className="qe-add qe-add-soft" onClick={() => setShowImageReader(true)}>
-                  <CameraIcon /> Read from Image
+                  <CameraIcon /> Read Image / PDF
                 </button>
                 <button className="qe-add qe-add-soft" onClick={() => setShowVoiceReader(true)}>
                   <MicIcon /> Add by Voice

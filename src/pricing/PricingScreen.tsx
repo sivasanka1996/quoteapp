@@ -106,7 +106,7 @@ export function PricingScreen({ onBack }: Props) {
         </div>
         <div className="pr-head-actions">
           <button className="pr-btn-soft" onClick={() => setShowBrandPrompt(true)}>
-            Upload image
+            Upload image / PDF
           </button>
           <button className="pr-btn-add" onClick={openNew}>+ Add Item</button>
         </div>
@@ -263,7 +263,7 @@ export function PricingScreen({ onBack }: Props) {
                 />
               </label>
               <p className="qe-note">
-                Every item from this photo gets tagged with this brand. Use a
+                Every item from this image or PDF gets tagged with this brand. Use a
                 separate upload per brand's price list.
               </p>
             </div>

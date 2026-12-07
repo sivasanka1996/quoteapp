@@ -74,7 +74,7 @@ export function BillingCustomerScreen({
           + New Invoice
         </button>
         <button className="cs-btn-soft" onClick={() => setShowImageReader(true)}>
-          <CameraIcon /> Read from Image
+          <CameraIcon /> Read Image / PDF
         </button>
         <button className="cs-btn-soft" onClick={() => setShowVoiceReader(true)}>
           <MicIcon /> Add by Voice
